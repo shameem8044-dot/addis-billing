@@ -89,18 +89,6 @@
 
     <!-- Action Buttons in the space beside the logo -->
     <header class="flex-1 min-w-0 flex items-center space-x-1.5 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5">
-      <!-- Recheck Button (Anytime Accessible) -->
-    <button onclick="openRecheckModal()" class="h-7 px-2.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 flex items-center gap-1 text-[11px] font-bold shrink-0">
-      <i class="fa-solid fa-square-check text-[11px]"></i>
-      <span>Recheck</span>
-    </button>
-
-    <!-- Thermal Print View / Receipt Preview Button -->
-    <button onclick="openReceiptModal()" class="h-7 px-2.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 flex items-center gap-1 text-[11px] font-bold shrink-0" title="Thermal Print View">
-      <i class="fa-solid fa-file-invoice text-[11px]"></i>
-      <span>View Bill</span>
-    </button>
-
     <!-- New Bill -->
     <button onclick="confirmNewBillEntry()" class="h-7 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black flex items-center gap-1 text-[11px] font-black shadow shrink-0">
       <i class="fa-solid fa-file-circle-plus text-[10px]"></i>
@@ -113,29 +101,15 @@
       <span>खाता</span>
     </button>
 
-    <!-- Reports -->
-    <button onclick="openReportsModal()" class="h-7 px-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 flex items-center gap-1 text-[11px] font-bold shrink-0">
-      <i class="fa-solid fa-chart-pie text-[10px]"></i>
-      <span>Report</span>
-    </button>
-
     <!-- Inventory (Name + Price Only) -->
     <button onclick="openInventoryModal()" class="h-7 px-2 rounded-lg bg-[#27272a] hover:bg-[#3f3f46] text-amber-300 border border-gray-700 flex items-center gap-1 text-[11px] font-semibold shrink-0">
       <i class="fa-solid fa-boxes-stacked text-[10px]"></i>
       <span>Items</span>
     </button>
 
-    <!-- Receipt Customizer Modal Button -->
-    <button onclick="openReceiptCustomizerModal()" class="h-7 px-2.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 text-purple-400 border border-purple-500/40 flex items-center gap-1 text-[11px] font-bold shrink-0" title="Receipt Customizer">
-      <i class="fa-solid fa-sliders text-[10px]"></i>
-      <span>Customize Slip</span>
-    </button>
-
-    <!-- Bluetooth Connect Button -->
-    <button id="topBtBtn" onclick="pairWebBluetooth()" class="h-7 px-2.5 rounded-lg bg-[#27272a] hover:bg-[#3f3f46] text-gray-300 border border-gray-700 flex items-center gap-1 text-[11px] font-semibold shrink-0">
-      <i class="fa-brands fa-bluetooth-b text-blue-400" id="topBtIcon"></i>
-      <span id="topBtText">BT Connect</span>
-      <span id="topBtDot" class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+    <!-- Bluetooth Connect Symbol Button (Red = Disconnected, Green = Connected) -->
+    <button id="topBtBtn" onclick="pairWebBluetooth()" title="Bluetooth Printer (Disconnected)" class="w-7 h-7 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/50 flex items-center justify-center text-xs shrink-0 transition">
+      <i class="fa-brands fa-bluetooth-b" id="topBtIcon"></i>
     </button>
 
     <!-- Real-Time Cloud Sync Button -->
@@ -143,12 +117,6 @@
       <i class="fa-solid fa-arrows-rotate text-[10px]" id="topSyncIcon"></i>
       <span id="topSyncText">Live Sync</span>
       <span id="topSyncDot" class="w-1.5 h-1.5 rounded-full bg-gray-500"></span>
-    </button>
-
-    <!-- Google Drive Cloud Backup -->
-    <button onclick="handleDriveQuickSync()" id="topDriveBtn" class="h-7 px-2.5 rounded-lg bg-[#27272a] hover:bg-[#3f3f46] text-blue-400 border border-blue-500/30 flex items-center gap-1 text-[11px] font-semibold shrink-0">
-      <i class="fa-brands fa-google-drive"></i>
-      <span>Drive</span>
     </button>
 
     <!-- Settings Gear -->
@@ -164,15 +132,16 @@
   </div>
 
   <!-- ================= PREVIOUS BILL SUMMARY STRIP (TOPBAR ON SAVING BILL) ================= -->
-  <div id="prevBillTopBar" class="bg-[#141418] border-b border-gray-800 px-3 py-1 flex items-center justify-between text-xs font-bold shrink-0">
+  <div id="prevBillTopBar" onclick="viewPrevTopBarBill()" class="bg-[#141418] hover:bg-[#1b1b22] border-b border-gray-800 px-3 py-1 flex items-center justify-between text-xs font-bold shrink-0 cursor-pointer transition">
     <div class="flex items-center gap-1.5 text-gray-400">
       <i class="fa-solid fa-clock-rotate-left text-amber-500 text-xs"></i>
       <span class="text-[11px] uppercase tracking-wider text-gray-400">Prev Bill</span>
       <span id="topBarPrevBillNo" class="text-amber-400 font-mono-num font-black text-xs">#--</span>
     </div>
-    <div class="flex items-center gap-3 font-mono-num text-[11px]">
+    <div class="flex items-center gap-2.5 font-mono-num text-[11px]">
       <span class="text-gray-300">Qty: <b id="topBarPrevBillQty" class="text-white text-xs font-black">0</b></span>
       <span class="text-gray-300">Amount: <b id="topBarPrevBillAmount" class="text-emerald-400 text-xs font-black">₹0</b></span>
+      <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40 text-[10px] font-bold">View</span>
     </div>
   </div>
 
@@ -226,14 +195,12 @@
                class="w-full bg-transparent text-gray-200 placeholder-gray-500 text-xs font-mono-num focus:outline-none">
       </div>
 
-      <button type="button" id="mainUdharBtn" onclick="toggleUdharMode()" class="px-2.5 py-1 rounded border border-gray-700 bg-[#1f1f23] text-gray-300 text-xs font-bold transition flex items-center gap-1 shrink-0">
-        <i class="fa-solid fa-book-bookmark text-[10px] text-red-400"></i>
-        <span>उधार</span>
+      <button type="button" id="mainUdharBtn" onclick="toggleUdharMode()" class="px-2.5 py-1 rounded border border-gray-700 bg-[#1f1f23] text-gray-300 text-xs font-bold transition shrink-0">
+        उधार
       </button>
 
-      <button type="button" id="mainPartialBtn" onclick="togglePartialMode()" class="px-2 py-1 rounded border border-gray-700 bg-[#1f1f23] text-gray-300 text-xs font-bold transition flex items-center gap-1 shrink-0">
-        <i class="fa-solid fa-percent text-[10px] text-amber-400"></i>
-        <span>Partial</span>
+      <button type="button" id="mainPartialBtn" onclick="togglePartialMode()" class="px-2.5 py-1 rounded border border-gray-700 bg-[#1f1f23] text-gray-300 text-xs font-bold transition shrink-0">
+        Partial
       </button>
 
       <!-- Payment Mode Symbol Buttons (Default: Cash) -->
@@ -366,20 +333,24 @@
       <span id="activeRateVal" class="text-base font-extrabold text-gray-400 font-mono-num leading-tight">—</span>
     </div>
 
-    <!-- Print Button -->
-    <button onclick="handleQuickBtPrint()" class="px-3 h-10 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs calc-btn flex items-center gap-1.5 shadow">
-      <i class="fa-brands fa-bluetooth-b"></i>
-      <span>Print</span>
+    <!-- Print Button (Symbolic) -->
+    <button onclick="handleQuickBtPrint()" title="Print Thermal Receipt" class="w-10 h-10 rounded-xl bg-blue-600 hover:bg-blue-500 text-white calc-btn flex items-center justify-center shadow shrink-0">
+      <i class="fa-solid fa-print text-sm"></i>
     </button>
 
     <!-- Thermal Print View / Receipt Preview Button -->
-    <button onclick="openReceiptModal()" class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/40 hover:bg-purple-500/30 flex items-center justify-center text-xs calc-btn" title="View Thermal Receipt Slip">
+    <button onclick="openReceiptModal()" class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/40 hover:bg-purple-500/30 flex items-center justify-center text-xs calc-btn shrink-0" title="View Thermal Receipt Slip">
       <i class="fa-solid fa-file-invoice text-sm"></i>
     </button>
 
     <!-- WhatsApp Share Bill Button -->
-    <button onclick="shareBillDirectlyWhatsApp(activeBill)" class="w-10 h-10 rounded-xl bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 flex items-center justify-center calc-btn" title="Direct WhatsApp Share">
+    <button onclick="shareBillDirectlyWhatsApp(activeBill)" class="w-10 h-10 rounded-xl bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 flex items-center justify-center calc-btn shrink-0" title="Direct WhatsApp Share">
       <i class="fa-brands fa-whatsapp text-lg"></i>
+    </button>
+
+    <!-- Reports Button -->
+    <button onclick="openReportsModal()" title="Sales & Customer Report" class="w-10 h-10 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 flex items-center justify-center calc-btn shrink-0">
+      <i class="fa-solid fa-chart-pie text-sm"></i>
     </button>
   </div>
 
@@ -407,7 +378,10 @@
       <button onclick="tapKey('3')" class="h-12 rounded-xl bg-[#27272a] text-white font-black text-xl calc-btn">3</button>
 
       <button onclick="tapKey('0')" class="h-12 rounded-xl bg-[#27272a] text-white font-black text-xl calc-btn">0</button>
-      <button onclick="tapKey('.')" class="h-12 rounded-xl bg-[#27272a] text-white font-black text-xl calc-btn">.</button>
+      <button id="keypadCycleItemBtn" onclick="cycleSuggestedItem()" title="Next Suggested Item" class="h-12 rounded-xl bg-[#27272a] hover:bg-[#323238] text-amber-400 border border-amber-500/30 font-black text-xs calc-btn flex flex-col items-center justify-center leading-tight">
+        <i class="fa-solid fa-arrows-rotate text-sm"></i>
+        <span class="text-[9px] mt-0.5">ITEM</span>
+      </button>
       <button onclick="tapBackspace()" class="h-12 rounded-xl bg-[#27272a] text-gray-300 font-bold text-lg calc-btn flex items-center justify-center">
         <i class="fa-solid fa-delete-left"></i>
       </button>
@@ -1761,6 +1735,15 @@
       if (bAmt) bAmt.innerText = '₹' + (bill.grandTotal || 0);
     }
 
+    function viewPrevTopBarBill() {
+      const prevBill = (savedBills || []).find(b => !b.isCancelled);
+      if (!prevBill) {
+        showToast('Koi previous bill saved nahi hai');
+        return;
+      }
+      openReceiptModal(prevBill);
+    }
+
     function showToast(msg) {
       const toast = document.getElementById('appToast');
       toast.innerText = msg;
@@ -2418,6 +2401,31 @@
       }
     }
 
+    function cycleSuggestedItem() {
+      if (config.disableSuggestions) {
+        showToast('Item suggestions disabled');
+        return;
+      }
+      const rVal = parseFloat(currentRateStr) || 0;
+      if (rVal <= 0) {
+        showToast('Pehle rate dalein');
+        return;
+      }
+      const matches = inventory.filter(item => item.rate === rVal);
+      if (matches.length === 0) {
+        showToast('Is rate par koi item nahi');
+        return;
+      }
+      const curIdx = matches.findIndex(m => m.name === draftItemName);
+      const nextIdx = curIdx >= 0 ? (curIdx + 1) % matches.length : 0;
+      draftItemName = matches[nextIdx].name;
+      updateInlineDraftLiveUI();
+      const listContainer = document.getElementById('inlineDropdownItemsList');
+      if (listContainer && listContainer.children[nextIdx]) {
+        listContainer.children[nextIdx].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    }
+
     /* ==========================================================================
        SUGGESTIONS ON ENTERING RATE
        ========================================================================== */
@@ -2681,10 +2689,10 @@
       if (activeBill.isUdhar) {
         activeBill.isPartial = false;
         btn.className = 'px-2.5 py-1 rounded border border-red-500 bg-red-600 text-white text-xs font-black shadow animate-pulse';
-        btn.innerHTML = `<i class="fa-solid fa-circle-check text-[10px]"></i><span>उधार (ON)</span>`;
+        btn.textContent = 'उधार (ON)';
         if (partBtn) {
-          partBtn.className = 'px-2 py-1 rounded border border-gray-700 bg-[#1f1f23] text-gray-300 text-xs font-bold transition flex items-center gap-1 shrink-0';
-          partBtn.innerHTML = `<i class="fa-solid fa-percent text-[10px] text-amber-400"></i><span>Partial</span>`;
+          partBtn.className = 'px-2.5 py-1 rounded border border-gray-700 bg-[#1f1f23] text-gray-300 text-xs font-bold transition shrink-0';
+          partBtn.textContent = 'Partial';
         }
         paySelect.classList.add('hidden');
         if (symGroup) symGroup.classList.add('hidden');
@@ -2695,14 +2703,14 @@
         activeBill.paymentMode = 'Credit';
       } else {
         btn.className = 'px-2.5 py-1 rounded border border-gray-700 bg-[#1f1f23] text-gray-300 text-xs font-bold';
-        btn.innerHTML = `<i class="fa-solid fa-book-bookmark text-[10px] text-red-400"></i><span>उधार</span>`;
+        btn.textContent = 'उधार';
         if (symGroup) symGroup.classList.remove('hidden');
         updatePaymentSymbolButtonsUI();
 
         if (activeBill.isPartial) {
           if (partBtn) {
-            partBtn.className = 'px-2 py-1 rounded border border-amber-500 bg-amber-500 text-black text-xs font-black shadow flex items-center gap-1 shrink-0';
-            partBtn.innerHTML = `<i class="fa-solid fa-circle-check text-[10px]"></i><span>Partial (ON)</span>`;
+            partBtn.className = 'px-2.5 py-1 rounded border border-amber-500 bg-amber-500 text-black text-xs font-black shadow shrink-0';
+            partBtn.textContent = 'Partial (ON)';
           }
           nameInput.placeholder = "Customer Name (Partial - आवश्यक *)";
           nameInput.classList.add('border-red-500');
@@ -2718,8 +2726,8 @@
           }
         } else {
           if (partBtn) {
-            partBtn.className = 'px-2 py-1 rounded border border-gray-700 bg-[#1f1f23] text-gray-300 text-xs font-bold transition flex items-center gap-1 shrink-0';
-            partBtn.innerHTML = `<i class="fa-solid fa-percent text-[10px] text-amber-400"></i><span>Partial</span>`;
+            partBtn.className = 'px-2.5 py-1 rounded border border-gray-700 bg-[#1f1f23] text-gray-300 text-xs font-bold transition shrink-0';
+            partBtn.textContent = 'Partial';
           }
           nameInput.placeholder = "Customer Name (ग्राहक)";
           nameInput.classList.remove('border-red-500');
@@ -5272,17 +5280,20 @@
     }
 
     function updateBtUI(connected, name) {
-      const dot = document.getElementById('topBtDot');
-      const txt = document.getElementById('topBtText');
+      const btn = document.getElementById('topBtBtn');
       const statusEl = document.getElementById('btSettingsStatus');
 
       if (connected) {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-        txt.innerText = 'Connected';
+        if (btn) {
+          btn.className = 'w-7 h-7 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-400 border border-emerald-500/60 flex items-center justify-center text-xs shrink-0 transition';
+          btn.title = 'Bluetooth Connected (' + (name || 'Printer') + ')';
+        }
         if (statusEl) statusEl.innerText = "Connected (" + (name || 'Printer') + ")";
       } else {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-red-500';
-        txt.innerText = 'BT Connect';
+        if (btn) {
+          btn.className = 'w-7 h-7 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/50 flex items-center justify-center text-xs shrink-0 transition';
+          btn.title = 'Bluetooth Printer (Disconnected)';
+        }
         if (statusEl) statusEl.innerText = 'Status: Disconnected';
       }
     }
@@ -6216,8 +6227,27 @@
     /* ==========================================================================
        BACKUP & RESTORE
        ========================================================================== */
+    function buildFullBackupPayload() {
+      const smartKhataState = (typeof readSmartKhataRawState === 'function') ? readSmartKhataRawState() : null;
+      return { config, receiptConfig, inventory, savedBills, khataLedger, smartKhataState, backupDate: new Date().toISOString() };
+    }
+
+    function applyRestoredBackupData(data) {
+      if (data.inventory) inventory = data.inventory;
+      if (data.savedBills) savedBills = data.savedBills;
+      if (data.khataLedger) khataLedger = data.khataLedger;
+      if (data.config) config = data.config;
+      if (data.receiptConfig) receiptConfig = data.receiptConfig;
+      if (data.smartKhataState) {
+        try { localStorage.setItem('smart_udhar_khata_v1', JSON.stringify(data.smartKhataState)); } catch (e) {}
+      } else if (typeof syncPosKhataToSmartKhata === 'function') {
+        syncPosKhataToSmartKhata();
+      }
+      persistAllData();
+    }
+
     function exportLocalBackupFile() {
-      const data = { config, receiptConfig, inventory, savedBills, khataLedger, backupDate: new Date().toISOString() };
+      const data = buildFullBackupPayload();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -6233,12 +6263,7 @@
       reader.onload = (e) => {
         try {
           const data = JSON.parse(e.target.result);
-          if (data.inventory) inventory = data.inventory;
-          if (data.savedBills) savedBills = data.savedBills;
-          if (data.khataLedger) khataLedger = data.khataLedger;
-          if (data.config) config = data.config;
-          if (data.receiptConfig) receiptConfig = data.receiptConfig;
-          persistAllData();
+          applyRestoredBackupData(data);
           showToast('Data restored successfully!');
           setTimeout(() => location.reload(), 800);
         } catch (err) {
@@ -6249,67 +6274,44 @@
     }
 
     async function backupToGoogleDrive() {
-      showToast('Connecting to Google Drive...');
-      if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
-        showToast('Google API not loaded. Check internet.');
-        return;
-      }
-      google.accounts.oauth2.initTokenClient({
-        client_id: '381395470732-c5108u7o1v8d2l253s0dla50v4uukf4b.apps.googleusercontent.com',
-        scope: 'https://www.googleapis.com/auth/drive.file',
-        callback: async (res) => {
-          if (res.access_token) {
-            const content = JSON.stringify({ config, receiptConfig, inventory, savedBills, khataLedger });
-            const fileMeta = { name: 'addis_pos_backup.json', mimeType: 'application/json' };
-            const form = new FormData();
-            form.append('metadata', new Blob([JSON.stringify(fileMeta)], { type: 'application/json' }));
-            form.append('file', new Blob([content], { type: 'application/json' }));
-            
-            await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${res.access_token}` },
-              body: form
-            });
-            showToast('Google Drive backup saved!');
-          }
+      const data = buildFullBackupPayload();
+      const content = JSON.stringify(data, null, 2);
+      const fileName = "Addis_POS_Backup_" + new Date().toISOString().split('T')[0] + ".json";
+      const file = new File([content], fileName, { type: 'application/json' });
+
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'Addis Jeans POS Backup',
+            text: 'Save to Google Drive'
+          });
+          showToast('Google Drive backup ready!');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
         }
-      }).requestAccessToken();
+      }
+
+      // Fallback: download backup file and open Google Drive app/web
+      const blob = new Blob([content], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      showToast('Backup downloaded! Google Drive khul raha hai...');
+      setTimeout(() => {
+        window.open('https://drive.google.com/drive/my-drive', '_blank');
+      }, 400);
     }
 
-    async function restoreFromGoogleDrive() {
-      showToast('Connecting to Google Drive...');
-      if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
-        showToast('Google API not loaded. Check internet.');
-        return;
-      }
-      google.accounts.oauth2.initTokenClient({
-        client_id: '381395470732-c5108u7o1v8d2l253s0dla50v4uukf4b.apps.googleusercontent.com',
-        scope: 'https://www.googleapis.com/auth/drive.file',
-        callback: async (res) => {
-          if (res.access_token) {
-            const search = await fetch(`https://www.googleapis.com/drive/v3/files?q=name='addis_pos_backup.json'&fields=files(id)`, {
-              headers: { Authorization: `Bearer ${res.access_token}` }
-            });
-            const sData = await search.json();
-            if (sData.files && sData.files[0]) {
-              const fileContent = await fetch(`https://www.googleapis.com/drive/v3/files/${sData.files[0].id}?alt=media`, {
-                headers: { Authorization: `Bearer ${res.access_token}` }
-              });
-              const restored = await fileContent.json();
-              if (restored.inventory) inventory = restored.inventory;
-              if (restored.savedBills) savedBills = restored.savedBills;
-              if (restored.khataLedger) khataLedger = restored.khataLedger;
-              if (restored.config) config = restored.config;
-              if (restored.receiptConfig) receiptConfig = restored.receiptConfig;
-              persistAllData();
-              showToast('Restored from Google Drive!');
-              setTimeout(() => location.reload(), 800);
-            } else {
-              showToast('No backup found on Drive');
-            }
-          }
-        }
-      }).requestAccessToken();
+    function restoreFromGoogleDrive() {
+      showToast('Google Drive se backup .json file chunein');
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.json,application/json,*/*';
+      inp.onchange = (e) => importLocalBackupFile(e);
+      inp.click();
     }
 
     function handleDriveQuickSync() {
