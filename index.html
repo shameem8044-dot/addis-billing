@@ -606,7 +606,7 @@
             <span id="rcptBillNum">Bill #01</span>
             <span id="rcptDateTime"></span>
           </div>
-          <div id="rcptCustRow" class="text-center text-lg font-black text-black mt-1 leading-tight tracking-wide"></div>
+          <div id="rcptCustRow" class="text-left text-[12px] font-black text-black mt-1.5 leading-snug"></div>
 
           <div class="border-b-2 border-dashed border-gray-600 my-1.5"></div>
           <div id="rcptTableHeaderRow" class="grid grid-cols-12 font-black text-[11px] mb-1"></div>
@@ -619,9 +619,9 @@
           <div class="border-b-2 border-dashed border-gray-600 my-2"></div>
 
           <!-- TOTAL QTY KE SAMNE TOTAL AMOUNT -->
-          <div class="flex justify-between font-black text-[11px]">
-            <span>TOTAL QTY: <span id="rcptTotalQty">0</span></span>
-            <span>TOTAL: <span id="rcptSubTotal">₹0</span></span>
+          <div class="flex justify-between font-black text-[12px]">
+            <span>TOTAL QTY: <span id="rcptTotalQty">0</span> Pcs</span>
+            <span>BILL TOTAL: <span id="rcptSubTotal">₹0</span></span>
           </div>
 
           <div id="rcptDiscountRow" class="hidden flex justify-between font-black text-[11px] text-gray-900 py-0.5">
@@ -652,7 +652,7 @@
 
           <!-- USKE NICHE GRAND TOTAL -->
           <div class="text-center py-1">
-            <div id="rcptGrandTotalContainer" class="text-base font-black tracking-wide">
+            <div id="rcptGrandTotalContainer" class="text-xl font-black tracking-wide">
               GRAND TOTAL : <span id="rcptGrandTotal">₹0</span>
             </div>
             <div class="text-[10px] font-bold text-gray-700 mt-0.5" id="rcptPaymentModeWrapper">
@@ -660,8 +660,8 @@
             </div>
           </div>
 
-          <!-- UDHAR BALANCE SUMMARY (NEW BILL + PREVIOUS BAL = TOTAL BAL) -->
-          <div id="rcptUdharBalanceBox" class="hidden my-2 border-t-2 border-dashed border-gray-600 pt-1.5 text-[11px] font-black text-black font-mono-num space-y-0.5">
+          <!-- UDHAR BALANCE SUMMARY (BOXED + RED TOTAL BAL.) -->
+          <div id="rcptUdharBalanceBox" class="hidden my-2.5 border-2 border-dashed border-gray-800 rounded-lg p-2.5 text-[12px] font-black text-black font-mono-num space-y-1 bg-white">
             <div class="flex justify-between">
               <span id="rcptUdharNewBillLabel">New Bill</span>
               <span>= ₹<span id="rcptUdharNewBillVal">0</span></span>
@@ -670,8 +670,8 @@
               <span>Previous Bal.</span>
               <span>= ₹<span id="rcptUdharPrevBalVal">0</span></span>
             </div>
-            <div class="border-b border-dashed border-gray-700 my-1"></div>
-            <div class="flex justify-between text-xs font-black">
+            <div class="border-b border-dashed border-gray-500 my-1"></div>
+            <div class="flex justify-between text-[13.5px] font-black text-red-600" style="color: #dc2626;">
               <span>Total Bal.</span>
               <span>= ₹<span id="rcptUdharTotalBalVal">0</span></span>
             </div>
@@ -1811,6 +1811,7 @@
 
         const savedK = localStorage.getItem(STORAGE_KEY_KHATA);
         if (savedK) khataLedger = JSON.parse(savedK);
+        setTimeout(() => { if (typeof cleanupGhostAndNillKhata === 'function') cleanupGhostAndNillKhata(); }, 0);
 
         document.getElementById('settingDisableSuggestions').checked = !!config.disableSuggestions;
 
@@ -2052,12 +2053,21 @@
 
       // 3. Merge Khata Ledger per customer (merge bills & payments arrays by ID, recompute totalDue)
       if (cloudSnapshot.khata && typeof cloudSnapshot.khata === 'object') {
+        const clearedRefsCloud = (typeof getSmartClearedRefsSet === 'function') ? getSmartClearedRefsSet() : new Set();
+        const billByIdCloud = new Map();
+        (savedBills || []).forEach(b => { if (b && b.id) billByIdCloud.set(String(b.id), b); });
+
         Object.values(cloudSnapshot.khata).forEach(rk => {
           if (!rk || !rk.customerName) return;
           const cName = rk.customerName.trim();
           const lk = khataLedger[cName] || { customerName: cName, totalDue: 0, openingBalance: 0, bills: [], payments: [] };
 
-          const opBal = Math.max(lk.openingBalance || 0, rk.openingBalance || 0);
+          if (lk.clearedAt && lk.clearedAt >= (rk.updatedAt || 0)) {
+            return;
+          }
+
+          const openRef = 'open_' + cName.toLowerCase();
+          const opBal = clearedRefsCloud.has(openRef) ? 0 : Math.max(lk.openingBalance || 0, rk.openingBalance || 0);
           const bMap = {};
           (lk.bills || []).forEach(b => { if (b && b.id) bMap[b.id] = b; });
           (rk.bills || []).forEach(b => { if (b && b.id) bMap[b.id] = b; });
@@ -2069,12 +2079,27 @@
           const mBills = Object.values(bMap).sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
           const mPays = Object.values(pMap).sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 
-          const totBills = mBills.reduce((s, b) => s + (b.due !== undefined ? b.due : b.amount || 0), 0);
-          const totPays = mPays.reduce((s, p) => s + (p.amount || 0), 0);
+          const cleanBills = mBills.filter(b => {
+            if (!b || !b.id) return false;
+            if (clearedRefsCloud.has('bill_' + b.id)) return false;
+            const due = Number(b.due !== undefined ? b.due : (b.amount || 0));
+            if (due <= 0) return false;
+            const sb = billByIdCloud.get(String(b.id));
+            if (sb) {
+              if (sb.isCancelled) return false;
+              const isUdharBill = sb.isUdhar || sb.paymentMode === 'Credit' || (sb.paymentMode === 'Partial' && (sb.partialDue || 0) > 0);
+              if (!isUdharBill) return false;
+            }
+            return true;
+          });
+          const cleanTotBills = cleanBills.reduce((s, b) => s + Number(b.due !== undefined ? b.due : (b.amount || 0)), 0);
+          const totPays = mPays.reduce((s, p) => s + Number(p && p.amount ? p.amount : 0), 0);
+          const netDue = Math.max(0, opBal + cleanTotBills - totPays);
 
-          const cancelledIds = new Set(savedBills.filter(b => b && b.isCancelled).map(b => b.id));
-          const cleanBills = mBills.filter(b => !cancelledIds.has(b.id));
-          const cleanTotBills = cleanBills.reduce((s, b) => s + (b.due !== undefined ? b.due : b.amount || 0), 0);
+          if (cleanBills.length === 0 && mPays.length === 0 && opBal === 0 && netDue === 0) {
+            delete khataLedger[cName];
+            return;
+          }
 
           khataLedger[cName] = {
             ...lk,
@@ -2083,7 +2108,7 @@
             openingBalance: opBal,
             bills: cleanBills,
             payments: mPays,
-            totalDue: Math.max(0, opBal + cleanTotBills - totPays)
+            totalDue: netDue
           };
           changed = true;
         });
@@ -3804,11 +3829,14 @@
       }
 
       document.getElementById('rcptBillNum').innerText = (cfg.billPrefix || 'Bill #') + String(data.billNo).padStart(2, '0');
-      document.getElementById('rcptDateTime').innerText = cfg.showDateTime ? (new Date(data.date || Date.now()).toLocaleDateString('en-GB') + " " + new Date(data.date || Date.now()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})) : '';
+      const _rcptDt = new Date(data.date || Date.now());
+      const _rcptDateStr = `${String(_rcptDt.getDate()).padStart(2, '0')}-${String(_rcptDt.getMonth() + 1).padStart(2, '0')}-${_rcptDt.getFullYear()}`;
+      const _rcptTimeStr = _rcptDt.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      document.getElementById('rcptDateTime').innerText = cfg.showDateTime ? (_rcptDateStr + " " + _rcptTimeStr) : '';
 
       const custRow = document.getElementById('rcptCustRow');
       if (cfg.showCustomerName && data.customerName) {
-        custRow.innerHTML = data.customerName + (data.customerMobile ? `<div class="text-[11px] font-bold text-gray-800 mt-0.5">(${data.customerMobile})</div>` : "");
+        custRow.innerHTML = 'Cust: ' + data.customerName + (data.customerMobile ? ` <span class="text-[11px] font-bold text-gray-700">(${data.customerMobile})</span>` : "");
         custRow.classList.remove('hidden');
       } else {
         custRow.classList.add('hidden');
@@ -4615,7 +4643,78 @@
       return { shopName: 'Addis Jeans', pin: '1234', customers: {}, entries: [], clearedBatches: [] };
     }
 
+    function getSmartClearedRefsSet() {
+      const refs = new Set();
+      try {
+        const smart = readSmartKhataRawState();
+        (smart.clearedBatches || []).forEach(b => {
+          (b.entries || []).forEach(e => {
+            if (e && e.posRef) refs.add(e.posRef);
+          });
+        });
+      } catch (e) {}
+      return refs;
+    }
+
+    function cleanupGhostAndNillKhata() {
+      const billById = new Map();
+      (savedBills || []).forEach(b => { if (b && b.id) billById.set(String(b.id), b); });
+      const clearedRefs = getSmartClearedRefsSet();
+      let changed = false;
+
+      Object.keys(khataLedger || {}).forEach(key => {
+        const c = khataLedger[key];
+        if (!c || !c.customerName) {
+          delete khataLedger[key];
+          changed = true;
+          return;
+        }
+        const name = c.customerName.trim();
+        const openRef = 'open_' + name.toLowerCase();
+        if (clearedRefs.has(openRef) && (c.openingBalance || 0) > 0) {
+          c.openingBalance = 0;
+          changed = true;
+        }
+
+        const origBills = Array.isArray(c.bills) ? c.bills : (c.bills && typeof c.bills === 'object' ? Object.values(c.bills) : []);
+        const cleanBills = origBills.filter(kb => {
+          if (!kb) return false;
+          const due = Number(kb.due !== undefined ? kb.due : (kb.amount || 0));
+          if (due <= 0) return false;
+          if (clearedRefs.has('bill_' + kb.id)) return false;
+          const sb = billById.get(String(kb.id));
+          if (sb) {
+            if (sb.isCancelled) return false;
+            const isUdharBill = sb.isUdhar || sb.paymentMode === 'Credit' || (sb.paymentMode === 'Partial' && (sb.partialDue || 0) > 0);
+            if (!isUdharBill) return false;
+          }
+          return true;
+        });
+        if (cleanBills.length !== origBills.length) changed = true;
+        c.bills = cleanBills;
+
+        const cPays = Array.isArray(c.payments) ? c.payments : (c.payments && typeof c.payments === 'object' ? Object.values(c.payments) : []);
+        c.payments = cPays;
+
+        const totBills = cleanBills.reduce((s, kb) => s + Number(kb.due !== undefined ? kb.due : (kb.amount || 0)), 0);
+        const totPays = cPays.reduce((s, p) => s + Number(p && p.amount ? p.amount : 0), 0);
+        const newDue = Math.max(0, Number(c.openingBalance || 0) + totBills - totPays);
+        if (c.totalDue !== newDue) {
+          c.totalDue = newDue;
+          changed = true;
+        }
+
+        if (cleanBills.length === 0 && cPays.length === 0 && !(c.openingBalance > 0) && newDue === 0) {
+          delete khataLedger[key];
+          changed = true;
+        }
+      });
+
+      if (changed) saveLocalOnly();
+    }
+
     function syncPosKhataToSmartKhata() {
+      cleanupGhostAndNillKhata();
       const smart = readSmartKhataRawState();
       const clearedRefs = new Set();
       (smart.clearedBatches || []).forEach(b => {
@@ -4720,12 +4819,23 @@
         });
       });
 
-      // Remove cancelled/deleted POS bill or opening entries from Smart Khata active entries
+      // Remove cancelled/deleted/Cash POS bill or opening entries from Smart Khata active entries
       smart.entries = smart.entries.filter(e => {
         if (!e || !e.posRef) return true;
         if (e.posRef.startsWith('bill_')) return activeBillRefs.has(e.posRef);
         if (e.posRef.startsWith('open_')) return activeOpenRefs.has(e.posRef);
         return true;
+      });
+
+      // Prune empty ghost customers (no entries, no cleared batches, no phone/photo)
+      const partiesWithEntries = new Set(smart.entries.map(e => (e.party || '').trim().toLowerCase()));
+      const partiesWithCleared = new Set((smart.clearedBatches || []).map(b => (b.party || '').trim().toLowerCase()));
+      Object.keys(smart.customers || {}).forEach(cKey => {
+        const low = cKey.trim().toLowerCase();
+        const meta = smart.customers[cKey] || {};
+        if (!partiesWithEntries.has(low) && !partiesWithCleared.has(low) && !meta.phone && !meta.photo) {
+          delete smart.customers[cKey];
+        }
       });
 
       try {
@@ -4809,13 +4919,16 @@
         });
 
         const keyName = existingKey || displayName;
+        const computedDue = Math.max(0, udharSum - jamaSum);
         nextLedger[keyName] = {
           customerName: keyName,
           customerMobile: custMeta.phone || (oldCust ? (oldCust.customerMobile || '') : ''),
           openingBalance: openingBalance,
-          totalDue: Math.max(0, udharSum - jamaSum),
+          totalDue: computedDue,
           bills: bills,
-          payments: payments
+          payments: payments,
+          updatedAt: Date.now(),
+          clearedAt: (partyEntries.length === 0) ? Date.now() : (oldCust && oldCust.clearedAt ? oldCust.clearedAt : 0)
         };
       });
 
@@ -4831,6 +4944,12 @@
 
       if (syncConfig && syncConfig.enabled && syncConfig.dbUrl) {
         Object.keys(khataLedger).forEach(k => pushKhataCustomerToCloud(k));
+        prevKeys.forEach(pk => {
+          if (!nextLedger[pk]) {
+            const base = getCloudBasePath();
+            if (base) fetch(`${base}/khata/${toSafeFirebaseKey(pk)}.json`, { method: 'DELETE' }).catch(() => {});
+          }
+        });
       }
     }
 
