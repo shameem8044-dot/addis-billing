@@ -5410,6 +5410,23 @@
        ========================================================================== */
     let nameSlipBaseEnglish = '';
     let nameSlipIsHindi = false;
+    let nameSlipPrintMode = localStorage.getItem('addis_name_slip_mode') || 'image';
+
+    function selectNameSlipPrintMode(mode) {
+      nameSlipPrintMode = (mode === 'text') ? 'text' : 'image';
+      try { localStorage.setItem('addis_name_slip_mode', nameSlipPrintMode); } catch (e) {}
+      const btnT = document.getElementById('btnNameSlipModeText');
+      const btnI = document.getElementById('btnNameSlipModeImage');
+      if (btnT && btnI) {
+        if (nameSlipPrintMode === 'text') {
+          btnT.className = 'py-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition bg-sky-500 text-black shadow';
+          btnI.className = 'py-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition text-gray-400 hover:text-white';
+        } else {
+          btnI.className = 'py-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition bg-sky-500 text-black shadow';
+          btnT.className = 'py-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition text-gray-400 hover:text-white';
+        }
+      }
+    }
 
     const HI_WORD_DICT = {
       aman: 'अमन', vinod: 'विनोद', pawan: 'पवन', bhiwadi: 'भिवाड़ी', noida: 'नोएडा',
@@ -5594,6 +5611,7 @@
       if (qtyInp) qtyInp.value = 1;
       updateNameSlipHindiBtnUI();
       updateCustomerNameSlipBtnLabel();
+      selectNameSlipPrintMode(nameSlipPrintMode);
       updateCustomerNameSlipPreview();
       document.getElementById('customerNameSlipModal').classList.remove('hidden');
       setTimeout(() => { if (inp && !inp.value) inp.focus(); }, 60);
@@ -5670,20 +5688,57 @@
         showToast('Printing Customer Name Slip...');
         const is58mm = (config.paperWidth === '58mm');
         const dotWidth = is58mm ? 384 : 576;
-        const padX = 8;
-        const maxTextW = dotWidth - padX * 2;
         const slipCopies = getNameSlipQty();
         const displayText = getFormattedNameSlipText(rawName, slipCopies);
+        const hasHindi = /[ऀ-ॿ]/.test(displayText);
 
-        // Render full-width bold customer name + (qty) on exact dotWidth canvas
+        // TEXT PRINT MODE (Maximum Bold + Double-Strike + Zero Margin)
+        if (nameSlipPrintMode === 'text' && !hasHindi) {
+          const maxCols1x = is58mm ? 32 : 48;
+          const len = displayText.length;
+          let sizeByte = 0x11;
+          if (len * 4 <= maxCols1x) sizeByte = 0x33;
+          else if (len * 3 <= maxCols1x) sizeByte = 0x22;
+          else if (len * 2 <= maxCols1x) sizeByte = 0x11;
+          else if (len <= maxCols1x) sizeByte = 0x01;
+
+          const encoder = new TextEncoder();
+          const textBytes = Array.from(encoder.encode(displayText));
+
+          for (let cpy = 0; cpy < slipCopies; cpy++) {
+            const cmds = [
+              0x1B, 0x40,             // ESC @ Initialize
+              0x1D, 0x4C, 0x00, 0x00, // GS L 0 0 -> Zero left margin
+              0x1B, 0x33, 0x00,       // ESC 3 0 -> Zero line spacing
+              0x1B, 0x61, 0x01,       // ESC a 1 -> Center align
+              0x1B, 0x4D, 0x00,       // ESC M 0 -> Font A (boldest)
+              0x1B, 0x45, 0x01,       // ESC E 1 -> Bold ON
+              0x1B, 0x47, 0x01,       // ESC G 1 -> Double-Strike ON (maximum ink density)
+              0x1D, 0x21, sizeByte,   // GS ! -> Largest scale fitting width
+              ...textBytes,
+              0x0A,                   // Single line flush (no blank lines)
+              0x1D, 0x56, 0x42, 0x00  // GS V B 0 -> Immediate Auto-Cut
+            ];
+            await writeBtChunked(cmds);
+            if (cpy < slipCopies - 1) await new Promise(r => setTimeout(r, 150));
+          }
+          showToast(`${slipCopies} Text Name Slip${slipCopies > 1 ? 's' : ''} printed & cut!`);
+          return;
+        }
+
+        if (nameSlipPrintMode === 'text' && hasHindi) {
+          showToast('Hindi ke liye Image Print use ho raha hai');
+        }
+
+        // IMAGE PRINT MODE (Zero Margin + Extra Bold + Auto-Trimmed Top/Bottom)
+        const maxTextW = dotWidth;
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
-        const hasHindi = /[ऀ-ॿ]/.test(displayText);
         const fontFamily = hasHindi
           ? "'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Mangal', 'Barlow', sans-serif"
           : "'Barlow', 'Atkinson Hyperlegible', 'Arial Black', sans-serif";
 
-        let fontSize = is58mm ? 96 : 132;
+        let fontSize = is58mm ? 112 : 156;
         const minSingleLineSize = is58mm ? 38 : 48;
         let lines = [displayText];
 
@@ -5708,7 +5763,7 @@
             }
           }
           lines = bestSplit;
-          fontSize = is58mm ? 76 : 104;
+          fontSize = is58mm ? 84 : 116;
           while (fontSize > 28) {
             ctx.font = `900 ${fontSize}px ${fontFamily}`;
             const mw = Math.max(...lines.map(l => ctx.measureText(l).width));
@@ -5717,31 +5772,60 @@
           }
         }
 
-        const lineHeight = Math.round(fontSize * 1.2);
-        const totalH = Math.max(36, lines.length * lineHeight + 8);
+        const lineHeight = Math.round(fontSize * 1.15);
+        const rawH = Math.max(40, lines.length * lineHeight + 24);
         canvas.width = dotWidth;
-        canvas.height = totalH;
+        canvas.height = rawH;
 
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, dotWidth, totalH);
+        ctx.fillRect(0, 0, dotWidth, rawH);
         ctx.fillStyle = '#000000';
         ctx.strokeStyle = '#000000';
-        ctx.lineWidth = Math.max(1.2, fontSize * 0.025);
+        ctx.lineWidth = Math.max(2, fontSize * 0.04);
         ctx.font = `900 ${fontSize}px ${fontFamily}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
         lines.forEach((line, idx) => {
-          const y = (totalH / 2) + (idx - (lines.length - 1) / 2) * lineHeight;
+          const y = (rawH / 2) + (idx - (lines.length - 1) / 2) * lineHeight;
           ctx.fillText(line, dotWidth / 2, y, maxTextW);
           ctx.strokeText(line, dotWidth / 2, y, maxTextW);
         });
 
-        const imgData = ctx.getImageData(0, 0, dotWidth, totalH).data;
+        // Auto-trim pure white rows from top and bottom for ZERO margin
+        const rawData = ctx.getImageData(0, 0, dotWidth, rawH).data;
+        let topRow = 0;
+        let botRow = rawH - 1;
+        while (topRow < rawH) {
+          let hasInk = false;
+          for (let x = 0; x < dotWidth; x++) {
+            const idx = (topRow * dotWidth + x) * 4;
+            if ((0.299 * rawData[idx] + 0.587 * rawData[idx + 1] + 0.114 * rawData[idx + 2]) < 210) {
+              hasInk = true;
+              break;
+            }
+          }
+          if (hasInk) break;
+          topRow++;
+        }
+        while (botRow > topRow) {
+          let hasInk = false;
+          for (let x = 0; x < dotWidth; x++) {
+            const idx = (botRow * dotWidth + x) * 4;
+            if ((0.299 * rawData[idx] + 0.587 * rawData[idx + 1] + 0.114 * rawData[idx + 2]) < 210) {
+              hasInk = true;
+              break;
+            }
+          }
+          if (hasInk) break;
+          botRow--;
+        }
+
+        const totalH = Math.max(8, botRow - topRow + 1);
         const widthBytes = dotWidth / 8;
 
         for (let cpy = 0; cpy < slipCopies; cpy++) {
-          await writeBtChunked([0x1B, 0x40, 0x1B, 0x61, 0x01]);
+          await writeBtChunked([0x1B, 0x40, 0x1D, 0x4C, 0x00, 0x00, 0x1B, 0x33, 0x00, 0x1B, 0x61, 0x01]);
 
           const bandHeight = 180;
           for (let yStart = 0; yStart < totalH; yStart += bandHeight) {
@@ -5752,13 +5836,14 @@
               sliceH & 0xFF, (sliceH >> 8) & 0xFF
             ];
             for (let y = yStart; y < yStart + sliceH; y++) {
+              const srcY = topRow + y;
               for (let b = 0; b < widthBytes; b++) {
                 let byte = 0;
                 for (let bit = 0; bit < 8; bit++) {
                   const x = b * 8 + bit;
-                  const idx = (y * dotWidth + x) * 4;
-                  const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
-                  if (lum < 185 && imgData[idx + 3] > 50) {
+                  const idx = (srcY * dotWidth + x) * 4;
+                  const lum = 0.299 * rawData[idx] + 0.587 * rawData[idx + 1] + 0.114 * rawData[idx + 2];
+                  if (lum < 185 && rawData[idx + 3] > 50) {
                     byte |= (0x80 >> bit);
                   }
                 }
@@ -6949,11 +7034,23 @@
           </div>
           <div class="bg-[#0d0d0f] p-3 rounded-xl border border-gray-800 flex justify-center">
             <div class="w-full max-w-[300px] bg-white text-black rounded shadow-lg overflow-hidden border border-gray-300">
-              <div id="nameSlipPreviewBox" class="px-2 py-1.5 text-center font-black tracking-tight leading-tight break-words text-black" style="font-family: 'Barlow', 'Atkinson Hyperlegible', sans-serif; font-size: 32px; -webkit-text-stroke: 0.8px #000;">
+              <div id="nameSlipPreviewBox" class="px-0 py-0 text-center font-black tracking-tight leading-none break-words text-black" style="font-family: 'Barlow', 'Atkinson Hyperlegible', sans-serif; font-size: 32px; -webkit-text-stroke: 1.2px #000;">
                 CUSTOMER NAME
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- Print Mode Toggle: Text Print vs Image Print -->
+        <div class="grid grid-cols-2 gap-1.5 bg-[#121215] p-1 rounded-xl border border-gray-700">
+          <button type="button" id="btnNameSlipModeText" onclick="selectNameSlipPrintMode('text')" class="py-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-align-left text-[10px]"></i>
+            <span>Text Print</span>
+          </button>
+          <button type="button" id="btnNameSlipModeImage" onclick="selectNameSlipPrintMode('image')" class="py-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-image text-[10px]"></i>
+            <span>Image Print</span>
+          </button>
         </div>
       </div>
 
